@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Portal — BusTrack</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .driver-layout {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .driver-panel {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #driver-map {
+            flex: 1;
+        }
+
+        .share-btn {
+            width: 100%;
+            padding: 18px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .share-btn.start {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, .3);
+        }
+
+        .share-btn.stop {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, .3);
+        }
+
+        .share-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .gps-card {
+            background: var(--bg-card2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .gps-card h3 {
+            font-size: .82rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 14px;
+        }
+
+        .coord-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .coord-row:last-child {
+            border: none;
+        }
+
+        .coord-label {
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        .coord-val {
+            font-size: .88rem;
+            font-weight: 600;
+            font-family: monospace;
+            color: var(--primary);
+        }
+
+        .accuracy-bar {
+            margin-top: 8px;
+        }
+
+        .sharing-pulse {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 1.5s infinite;
+            display: inline-block;
+        }
+
+        .not-sharing {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--muted);
+            display: inline-block;
+        }
+
+        .update-count {
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        @media(max-width:700px) {
+            .driver-layout {
+                grid-template-columns: 1fr
+            }
+
+            #driver-map {
+                height: 300px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="logo">🚌 <span>Bus<span class="accent">Track</span> — Driver Portal</span></div>
+        <div class="user-pill">
+            <span class="status-dot" id="share-dot"></span>
+            <span id="share-status-text">Not Sharing</span>
+            <button class="btn btn-ghost" style="padding:4px 10px;font-size:.75rem"
+                onclick="authLogout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="driver-layout">
+        <div class="driver-panel">
+            <div style="text-align:center;padding:8px 0">
+                <div style="font-size:2.5rem">🚌</div>
+                <div style="font-weight:700;font-size:1.1rem;margin-top:6px">College Bus 1</div>
+                <div style="font-size:.8rem;color:var(--muted)">Visakhapatnam → Vizianagaram</div>
+            </div>
+
+            <!-- Share Button -->
+            <button class="share-btn start" id="share-btn" onclick="toggleSharing()">
+                <span>▶ Start Sharing Location</span>
+            </button>
+
+            <!-- GPS Info -->
+            <div class="gps-card">
+                <h3>📍 GPS Data</h3>
+                <div class="coord-row">
+                    <span class="coord-label">Latitude</span>
+                    <span class="coord-val" id="d-lat">Waiting...</span>
+                </div>
+                <div class="coord-row">
+                    <span class="coord-label">Longitude</span>
+                    <span class="coord-val" id="d-lng">Waiting...</span>
+                </div>
+                <div class="coord-row">
+                    <span class="coord-label">Accuracy</span>
+                    <span class="coord-val" id="d-acc">—</span>
+                </div>
+                <div class="coord-row">
+                    <span class="coord-label">Speed</span>
+                    <span class="coord-val" id="d-speed">—</span>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="gps-card">
+                <h3>📡 Sharing Stats</h3>
+                <div class="coord-row">
+                    <span class="coord-label">Status</span>
+                    <span style="display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600">
+                        <span id="share-indicator" class="not-sharing"></span>
+                        <span id="share-label">Offline</span>
+                    </span>
+                </div>
+                <div class="coord-row">
+                    <span class="coord-label">Updates Sent</span>
+                    <span class="coord-val" id="update-count">0</span>
+                </div>
+                <div class="coord-row">
+                    <span class="coord-label">Last Sent</span>
+                    <span class="coord-val" style="font-size:.75rem" id="last-sent">—</span>
+                </div>
+            </div>
+
+            <div class="gps-card" style="background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.2)">
+                <p style="font-size:.8rem;color:var(--dim);line-height:1.5">
+                    ⚠️ Keep this page open while driving. Location is sent to all students every <b>5 seconds</b>.
+                    Click <b>Stop</b> when you arrive at the destination.
+                </p>
+            </div>
+        </div>
+
+        <div id="driver-map"></div>
+    </div>
+
+    <div class="toast-container" id="toasts"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/driver.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seed Accounts — BusTrack Setup</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .seed-card {
+            max-width: 620px;
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 36px;
+        }
+
+        .seed-card h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, .08);
+            border: 1px solid rgba(245, 158, 11, .3);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: .82rem;
+            color: var(--dim);
+            line-height: 1.5;
+            margin-bottom: 24px;
+        }
+
+        .log-output {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            font-family: monospace;
+            font-size: .78rem;
+            max-height: 300px;
+            overflow-y: auto;
+            color: #4ade80;
+            line-height: 1.6;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .progress-text {
+            font-size: .82rem;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="seed-card">
+        <div style="font-size:2rem;margin-bottom:10px">🌱</div>
+        <h1>Create Student Accounts</h1>
+        <p style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Run this once to create all 30 student
+            accounts + admin + driver in Supabase Auth.</p>
+
+        <div class="warning-box">
+            ⚠️ <b>Service Role Key required</b> — This key is only used here and never stored. Get it from:<br>
+            Supabase Dashboard → Project Settings → API → <b>service_role key</b>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Supabase URL</label>
+            <input class="form-input" id="sb-url" placeholder="https://xxxx.supabase.co" value="">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Service Role Key (secret)</label>
+            <input class="form-input" type="password" id="sb-key" placeholder="eyJhbGc...">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Default Student Password</label>
+            <input class="form-input" id="st-pass" value="Student@123">
+        </div>
+
+        <button class="btn btn-primary btn-lg" id="seed-btn" onclick="startSeed()"
+            style="width:100%;justify-content:center;margin-top:4px">
+            🚀 Create All Accounts
+        </button>
+        <p class="progress-text" id="prog-text"></p>
+
+        <div class="log-output" id="log"></div>
+
+        <div id="done-box"
+            style="display:none;margin-top:18px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.3);border-radius:10px;padding:14px;font-size:.85rem">
+            ✅ <b>All accounts created!</b> You can now:<br><br>
+            1. Open <a href="index.html" style="color:var(--primary)">index.html</a> to login<br>
+            2. Student login: <b>roll number</b> + password you set above<br>
+            3. Admin: <b>admin@bustrack.edu</b> / Admin@123<br>
+            4. Driver: <b>driver@bustrack.edu</b> / Driver@123
+        </div>
+    </div>
+
+    <script>
+        const STUDENTS = [
+            { roll: '23331A4201', name: 'Arjun Sharma' }, { roll: '23331A4202', name: 'Priya Reddy' },
+            { roll: '23331A4203', name: 'Rahul Kumar' }, { roll: '23331A4204', name: 'Sneha Patel' },
+            { roll: '23331A4205', name: 'Vikram Singh' }, { roll: '23331A4206', name: 'Ananya Rao' },
+            { roll: '23331A4207', name: 'Karthik Nair' }, { roll: '23331A4208', name: 'Divya Menon' },
+            { roll: '23331A4209', name: 'Rohan Gupta' }, { roll: '23331A4210', name: 'Pooja Iyer' },
+            { roll: '23331A4211', name: 'Aditya Verma' }, { roll: '23331A4212', name: 'Lakshmi Devi' },
+            { roll: '23331A4213', name: 'Sanjay Yadav' }, { roll: '23331A4214', name: 'Meera Krishnan' },
+            { roll: '23331A4215', name: 'Nikhil Tiwari' }, { roll: '23331A4216', name: 'Kavitha Bose' },
+            { roll: '23331A4217', name: 'Suresh Babu' }, { roll: '23331A4218', name: 'Deepa Raj' },
+            { roll: '23331A4219', name: 'Manish Joshi' }, { roll: '23331A4220', name: 'Asha Nair' },
+            { roll: '23331A4221', name: 'Tarun Mehta' }, { roll: '23331A4222', name: 'Sunita Pillai' },
+            { roll: '23331A4223', name: 'Abhishek Das' }, { roll: '23331A4224', name: 'Geeta Chopra' },
+            { roll: '23331A4225', name: 'Rajesh Varma' }, { roll: '23331A4226', name: 'Nandini Kumar' },
+            { roll: '23331A4227', name: 'Siddharth Rao' }, { roll: '23331A4228', name: 'Preethi Murthy' },
+            { roll: '23331A4229', name: 'Ganesh Prasad' }, { roll: '23331A4230', name: 'Swathi Reddy' }
+        ];
+
+        function log(msg, ok = true) {
+            const el = document.getElementById('log');
+            el.style.display = 'block';
+            el.innerHTML += `<div style="color:${ok ? '#4ade80' : '#f87171'}">[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        async function createUser(url, key, email, password, meta) {
+            const res = await fetch(`${url}/auth/v1/admin/users`, {
+                method: 'POST',
+                headers: { 'apikey': key, 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, email_confirm: true, user_metadata: meta })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || data.error || 'Failed');
+            return data;
+        }
+
+        async function insertProfile(url, anonKey, userId, roll, name, busId) {
+            const res = await fetch(`${url}/rest/v1/student_profiles`, {
+                method: 'POST',
+                headers: {
+                    'apikey': anonKey, 'Authorization': `Bearer ${anonKey}`,
+                    'Content-Type': 'application/json', 'Prefer': 'return=minimal'
+                },
+                body: JSON.stringify({ id: userId, roll_no: roll, name, bus_id: busId })
+            });
+            if (!res.ok) { const t = await res.text(); throw new Error(t); }
+        }
+
+        async function startSeed() {
+            const url = document.getElementById('sb-url').value.trim().replace(/\/$/, '');
+            const key = document.getElementById('sb-key').value.trim();
+            const pass = document.getElementById('st-pass').value.trim();
+            if (!url || !key) { alert('Please fill in Supabase URL and Service Role Key'); return; }
+
+            document.getElementById('seed-btn').disabled = true;
+            document.getElementById('seed-btn').textContent = '⏳ Creating accounts…';
+
+            // Get anon key from supabase.js by reading the constant (we'll use the service key for anon too for setup)
+            let anonKey = key; // fallback to service key for profile insertion
+
+            // Get bus id
+            let busId = null;
+            try {
+                const r = await fetch(`${url}/rest/v1/buses?select=id&limit=1`, {
+                    headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+                });
+                const buses = await r.json();
+                if (buses && buses.length > 0) busId = buses[0].id;
+                log('Found bus: ' + busId);
+            } catch (e) { log('Could not fetch bus (will proceed without): ' + e.message, false); }
+
+            // Create admin
+            try {
+                const u = await createUser(url, key, 'admin@bustrack.edu', 'Admin@123', { name: 'Administrator', role: 'admin' });
+                log('✓ Admin account created');
+            } catch (e) { log('Admin: ' + e.message + ' (may already exist)', false); }
+
+            // Create driver
+            try {
+                const u = await createUser(url, key, 'driver@bustrack.edu', 'Driver@123', { name: 'Bus Driver', role: 'driver' });
+                log('✓ Driver account created');
+            } catch (e) { log('Driver: ' + e.message + ' (may already exist)', false); }
+
+            // Create 30 students
+            for (let i = 0; i < STUDENTS.length; i++) {
+                const s = STUDENTS[i];
+                document.getElementById('prog-text').textContent = `Creating: ${i + 1}/30 — ${s.name}`;
+                try {
+                    const email = `${s.roll}@bustrack.edu`;
+                    const u = await createUser(url, key, email, pass, { name: s.name, roll_no: s.roll, role: 'student' });
+                    if (busId) {
+                        try {
+                            await insertProfile(url, key, u.id, s.roll, s.name, busId);
+                            log(`✓ ${s.roll} — ${s.name}`);
+                        } catch (pe) { log(`Profile error ${s.roll}: ${pe.message}`, false); }
+                    } else {
+                        log(`✓ Auth created for ${s.roll} (no profile — add bus first)`);
+                    }
+                } catch (e) { log(`✗ ${s.roll}: ${e.message}`, false); }
+                await new Promise(r => setTimeout(r, 200)); // rate limit pause
+            }
+
+            document.getElementById('prog-text').textContent = 'Done!';
+            document.getElementById('done-box').style.display = 'block';
+            document.getElementById('seed-btn').textContent = '✅ Complete';
+            log('=== ALL DONE ===');
+        }
+    </script>
+</body>
+
+</html>

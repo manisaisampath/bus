@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — BusTrack</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main {
+            flex: 1;
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Today attendance */
+        .att-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .btn-present {
+            background: rgba(16, 185, 129, .15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, .3);
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .btn-absent {
+            background: rgba(239, 68, 68, .12);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, .3);
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .btn-present:hover,
+        .btn-present.sel {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .btn-absent:hover,
+        .btn-absent.sel {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .att-row-num {
+            color: var(--muted);
+            font-size: .78rem;
+        }
+
+        .save-bar {
+            position: sticky;
+            bottom: 0;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            z-index: 50;
+            margin: 0 -24px -24px;
+        }
+
+        .save-bar-info {
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        /* 30-day grid */
+        .grid-legend {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            margin-bottom: 16px;
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        .leg-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        /* Chart container */
+        .chart-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+        }
+
+        .pct-bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .pct-name {
+            width: 160px;
+            font-size: .8rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pct-fill-wrap {
+            flex: 1;
+            height: 20px;
+            background: var(--bg-card2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .pct-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width .5s;
+            background: linear-gradient(90deg, var(--success), #34d399);
+        }
+
+        .pct-fill.low {
+            background: linear-gradient(90deg, var(--danger), #f87171);
+        }
+
+        .pct-fill.mid {
+            background: linear-gradient(90deg, var(--primary), #fbbf24);
+        }
+
+        .pct-num {
+            width: 48px;
+            font-size: .8rem;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .date-picker-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="logo">🚌 <span>Bus<span class="accent">Track</span> — Admin</span></div>
+        <div class="user-pill">
+            <span>⚙️ Administrator</span>
+            <button class="btn btn-ghost" style="padding:4px 10px;font-size:.75rem"
+                onclick="authLogout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="main">
+        <!-- Stats row -->
+        <div class="grid-4 mb-4" id="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon amber">👥</div>
+                <div>
+                    <div class="stat-value" id="s-total">30</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">✅</div>
+                <div>
+                    <div class="stat-value" id="s-present">—</div>
+                    <div class="stat-label">Present Today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red">❌</div>
+                <div>
+                    <div class="stat-value" id="s-absent">—</div>
+                    <div class="stat-label">Absent Today</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">📊</div>
+                <div>
+                    <div class="stat-value" id="s-pct">—</div>
+                    <div class="stat-label">Attendance %</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="nav-tabs mb-4" style="max-width:480px">
+            <button class="nav-tab active" onclick="switchTab('today')">📋 Today's Attendance</button>
+            <button class="nav-tab" onclick="switchTab('grid')">📅 30-Day Grid</button>
+            <button class="nav-tab" onclick="switchTab('analytics')">📊 Analytics</button>
+        </div>
+
+        <!-- TODAY TAB -->
+        <div class="tab-content active" id="tab-today">
+            <div class="att-actions">
+                <div style="font-size:.9rem;font-weight:600">Date: <span id="today-date"></span></div>
+                <div style="flex:1"></div>
+                <button class="btn btn-ghost" style="font-size:.8rem" onclick="markAll('present')">✅ Mark All
+                    Present</button>
+                <button class="btn btn-ghost" style="font-size:.8rem" onclick="markAll('absent')">❌ Mark All
+                    Absent</button>
+                <button class="btn btn-ghost" style="font-size:.8rem" onclick="clearAll()">🔄 Clear All</button>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden">
+                <table class="data-table" id="att-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Roll Number</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="att-body">
+                        <tr>
+                            <td colspan="5" style="text-align:center;padding:30px;color:var(--muted)">Loading students…
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="save-bar">
+                <span class="save-bar-info" id="save-info">Mark attendance above, then save</span>
+                <button class="btn btn-primary" onclick="saveAttendance()">💾 Save Today's Attendance</button>
+            </div>
+        </div>
+
+        <!-- 30-DAY GRID TAB -->
+        <div class="tab-content" id="tab-grid">
+            <div class="grid-legend">
+                <span><span class="leg-dot" style="background:rgba(16,185,129,.4)"></span> Present</span>
+                <span><span class="leg-dot" style="background:rgba(239,68,68,.35)"></span> Absent</span>
+                <span><span class="leg-dot"
+                        style="background:rgba(100,116,139,.2);border:1px dashed var(--border)"></span> Not
+                    Marked</span>
+            </div>
+            <div class="card" style="padding:16px">
+                <div class="grid-wrap">
+                    <table class="att-grid" id="grid-table">
+                        <thead id="grid-head"></thead>
+                        <tbody id="grid-body">
+                            <tr>
+                                <td colspan="32" style="padding:30px;text-align:center;color:var(--muted)">Loading
+                                    30-day data…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANALYTICS TAB -->
+        <div class="tab-content" id="tab-analytics">
+            <div class="grid-2" style="gap:20px">
+                <div class="chart-wrap">
+                    <div class="section-title">Attendance % per Student</div>
+                    <div id="pct-bars"></div>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="donut-chart" height="260"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toasts"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>

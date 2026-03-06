@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BusTrack — College Bus Tracking System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; overflow:hidden; }
+    .bg-orbs { position:fixed; inset:0; pointer-events:none; }
+    .orb { position:absolute; border-radius:50%; filter:blur(80px); opacity:.12; }
+    .orb1 { width:500px;height:500px;background:var(--primary);top:-100px;left:-100px;animation:orb1 10s ease-in-out infinite alternate; }
+    .orb2 { width:400px;height:400px;background:var(--blue);bottom:-80px;right:-80px;animation:orb2 12s ease-in-out infinite alternate; }
+    .orb3 { width:300px;height:300px;background:var(--success);top:50%;left:50%;transform:translate(-50%,-50%); }
+    @keyframes orb1 { to{transform:translate(60px,40px)} } @keyframes orb2 { to{transform:translate(-40px,-50px)} }
+    .page-wrap { display:grid; grid-template-columns:1fr 440px; width:100%; max-width:1100px; min-height:100vh; position:relative; z-index:1; }
+    .hero { display:flex; flex-direction:column; justify-content:center; padding:60px; }
+    .brand { display:flex; align-items:center; gap:14px; margin-bottom:52px; }
+    .brand-icon { width:52px;height:52px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;box-shadow:0 4px 24px var(--primary-glow); }
+    .brand-name { font-size:1.5rem;font-weight:800; } .brand-name .accent{color:var(--primary);}
+    .brand-sub { font-size:.72rem;color:var(--muted);margin-top:2px;letter-spacing:.5px; }
+    h1 { font-size:2.8rem;font-weight:800;line-height:1.1;margin-bottom:18px; }
+    h1 .hl { color:var(--primary); background:linear-gradient(135deg,var(--primary),#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+    .hero-sub { font-size:1rem;color:var(--muted);line-height:1.65;max-width:420px;margin-bottom:40px; }
+    .feat-list { display:flex;flex-direction:column;gap:14px; }
+    .feat { display:flex;align-items:center;gap:12px;font-size:.9rem;color:var(--dim); }
+    .feat-ic { width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0; }
+    .bus-road { position:absolute;bottom:32px;left:60px;right:440px;height:4px; }
+    .road-line { height:2px;background:linear-gradient(90deg,transparent,rgba(245,158,11,.4),transparent); }
+    .moving-bus { position:absolute;top:-14px;font-size:1.5rem;animation:drive 6s linear infinite; }
+    @keyframes drive { 0%{left:-5%} 100%{left:105%} }
+    /* Login panel */
+    .login-panel { display:flex;align-items:center;justify-content:center;padding:32px;background:rgba(13,20,36,.8);border-left:1px solid var(--border);backdrop-filter:blur(12px); }
+    .login-card { width:100%;max-width:370px; }
+    .login-card h2 { font-size:1.4rem;font-weight:700;margin-bottom:4px; }
+    .login-sub { font-size:.83rem;color:var(--muted);margin-bottom:26px; }
+    .role-tabs { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:26px; }
+    .role-tab { display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card2);color:var(--muted);cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif; }
+    .role-tab .ri { font-size:1.4rem; } .role-tab .rl { font-size:.7rem;font-weight:600; }
+    .role-tab.active { border-color:var(--primary);background:rgba(245,158,11,.09);color:var(--primary); }
+    .role-tab:hover:not(.active) { border-color:rgba(255,255,255,.14);color:var(--text); }
+    .form-pane { display:none; } .form-pane.active { display:block; }
+    .err-box { background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:10px 14px;font-size:.82rem;color:var(--danger);margin-bottom:14px;display:none; }
+    .login-submit { width:100%;padding:13px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#0a0e1a;font-family:'Inter',sans-serif;font-size:.95rem;font-weight:700;border:none;border-radius:10px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px; }
+    .login-submit:hover { transform:translateY(-2px);box-shadow:0 8px 24px var(--primary-glow); }
+    .login-submit:disabled { opacity:.6;cursor:not-allowed;transform:none; }
+    .hint { font-size:.72rem;color:var(--muted);text-align:center;margin-top:10px; }
+    @media(max-width:800px) { .page-wrap{grid-template-columns:1fr} .hero{display:none} .login-panel{border-left:none} }
+  </style>
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <div class="page-wrap">
+    <!-- Hero Left -->
+    <div class="hero">
+      <div class="brand">
+        <div class="brand-icon">🚌</div>
+        <div>
+          <div class="brand-name">Bus<span class="accent">Track</span></div>
+          <div class="brand-sub">GOVT. COLLEGE — VISAKHAPATNAM</div>
+        </div>
+      </div>
+      <h1>Real-Time Bus<br>Tracking for<br><span class="hl">Vizag–Vizianagaram</span></h1>
+      <p class="hero-sub">Know exactly where your college bus is, right now. Live GPS tracking, 30-day behavioral attendance analytics, and instant status updates.</p>
+      <div class="feat-list">
+        <div class="feat">
+          <div class="feat-ic" style="background:rgba(245,158,11,.12)">📍</div>
+          <span>Live GPS tracking on Vizag → Vizianagaram route</span>
+        </div>
+        <div class="feat">
+          <div class="feat-ic" style="background:rgba(59,130,246,.12)">📊</div>
+          <span>30-day behavioral attendance analysis for 30 students</span>
+        </div>
+        <div class="feat">
+          <div class="feat-ic" style="background:rgba(16,185,129,.12)">🔄</div>
+          <span>Real-time updates — no page refresh needed</span>
+        </div>
+      </div>
+      <div class="bus-road">
+        <div class="road-line"></div>
+        <span class="moving-bus">🚌</span>
+      </div>
+    </div>
+
+    <!-- Login Right -->
+    <div class="login-panel">
+      <div class="login-card">
+        <h2>Welcome Back 👋</h2>
+        <p class="login-sub">Sign in to BusTrack</p>
+
+        <!-- Role selector -->
+        <div class="role-tabs">
+          <button class="role-tab active" id="rt-student" onclick="pickRole('student')">
+            <span class="ri">🎓</span><span class="rl">Student</span>
+          </button>
+          <button class="role-tab" id="rt-admin" onclick="pickRole('admin')">
+            <span class="ri">⚙️</span><span class="rl">Admin</span>
+          </button>
+          <button class="role-tab" id="rt-driver" onclick="pickRole('driver')">
+            <span class="ri">🚌</span><span class="rl">Driver</span>
+          </button>
+        </div>
+
+        <div class="err-box" id="err"></div>
+
+        <!-- Student form -->
+        <div class="form-pane active" id="fp-student">
+          <div class="form-group">
+            <label class="form-label">Roll Number</label>
+            <input class="form-input" id="s-roll" placeholder="e.g. 23331A4204" maxlength="10"
+              oninput="this.value=this.value.toUpperCase()" onkeypress="if(event.key==='Enter')doLogin()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input class="form-input" type="password" id="s-pass" placeholder="Enter password"
+              onkeypress="if(event.key==='Enter')doLogin()">
+          </div>
+          <button class="login-submit" id="login-btn" onclick="doLogin()"><span>Login as Student</span></button>
+          <p class="hint">Default password: <b>Student@123</b> (change after first login)</p>
+        </div>
+
+        <!-- Admin form -->
+        <div class="form-pane" id="fp-admin">
+          <div class="form-group">
+            <label class="form-label">Admin Password</label>
+            <input class="form-input" type="password" id="a-pass" placeholder="Enter admin password"
+              onkeypress="if(event.key==='Enter')doLogin()">
+          </div>
+          <button class="login-submit" id="login-btn-a" onclick="doLogin()"><span>Login as Admin</span></button>
+          <p class="hint">Email: admin@bustrack.edu</p>
+        </div>
+
+        <!-- Driver form -->
+        <div class="form-pane" id="fp-driver">
+          <div class="form-group">
+            <label class="form-label">Driver Password</label>
+            <input class="form-input" type="password" id="d-pass" placeholder="Enter driver password"
+              onkeypress="if(event.key==='Enter')doLogin()">
+          </div>
+          <button class="login-submit" id="login-btn-d" onclick="doLogin()"><span>Login as Driver</span></button>
+          <p class="hint">Email: driver@bustrack.edu</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toasts"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    let role = 'student';
+    function pickRole(r) {
+      role = r;
+      document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('rt-' + r).classList.add('active');
+      document.querySelectorAll('.form-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('fp-' + r).classList.add('active');
+      document.getElementById('err').style.display = 'none';
+    }
+    function showErr(msg) { const e=document.getElementById('err'); e.textContent=msg; e.style.display='block'; }
+    function setBtnLoading(id, loading, label) {
+      const b = document.getElementById(id);
+      b.innerHTML = loading ? '<div class="spinner"></div><span>Signing in…</span>' : `<span>${label}</span>`;
+      b.disabled = loading;
+    }
+    async function doLogin() {
+      document.getElementById('err').style.display = 'none';
+      try {
+        if (role === 'student') {
+          const roll = document.getElementById('s-roll').value.trim();
+          const pass = document.getElementById('s-pass').value;
+          if (!roll || !pass) { showErr('Enter roll number and password'); return; }
+          setBtnLoading('login-btn', true, 'Login as Student');
+          await authLoginStudent(roll, pass);
+        } else if (role === 'admin') {
+          const pass = document.getElementById('a-pass').value;
+          if (!pass) { showErr('Enter admin password'); return; }
+          setBtnLoading('login-btn-a', true, 'Login as Admin');
+          await authLoginAdmin(pass);
+        } else {
+          const pass = document.getElementById('d-pass').value;
+          if (!pass) { showErr('Enter driver password'); return; }
+          setBtnLoading('login-btn-d', true, 'Login as Driver');
+          await authLoginDriver(pass);
+        }
+      } catch(e) {
+        showErr(e.message || 'Login failed');
+        const ids = {student:'login-btn',admin:'login-btn-a',driver:'login-btn-d'};
+        const labels = {student:'Login as Student',admin:'Login as Admin',driver:'Login as Driver'};
+        setBtnLoading(ids[role], false, labels[role]);
+      }
+    }
+    (async()=>{
+      const {data:{session}} = await db.auth.getSession();
+      if(session) {
+        const r = localStorage.getItem('userRole');
+        if(r==='admin') window.location.href='admin.html';
+        else if(r==='driver') window.location.href='driver.html';
+        else window.location.href='student.html';
+      }
+    })();
+  </script>
+</body>
+</html>

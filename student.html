@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Bus Tracking — BusTrack</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        body {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        .info-card {
+            background: var(--bg-card2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .info-card h3 {
+            font-size: .85rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 12px;
+        }
+
+        .bus-status-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .bus-icon-big {
+            font-size: 2rem;
+        }
+
+        .bus-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .route-badge {
+            display: inline-block;
+            background: rgba(245, 158, 11, .12);
+            color: var(--primary);
+            border: 1px solid rgba(245, 158, 11, .25);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: .75rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-row:last-child {
+            border: none;
+        }
+
+        .detail-label {
+            font-size: .78rem;
+            color: var(--muted);
+        }
+
+        .detail-val {
+            font-size: .88rem;
+            font-weight: 600;
+        }
+
+        .last-update {
+            font-size: .72rem;
+            color: var(--muted);
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .speed-ring {
+            text-align: center;
+            padding: 14px 0;
+        }
+
+        .speed-num {
+            font-size: 2.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .speed-unit {
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+        .student-card {
+            background: var(--bg-card2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+        }
+
+        .student-name {
+            font-weight: 700;
+            font-size: .95rem;
+        }
+
+        .student-roll {
+            font-size: .75rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .no-bus {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+        }
+
+        .no-bus .icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        /* Leaflet bus icon */
+        .bus-marker {
+            background: var(--primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            border: 3px solid white;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+        }
+
+        @media(max-width:700px) {
+            .content {
+                grid-template-columns: 1fr
+            }
+
+            .sidebar {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <div class="logo">🚌 <span>Bus<span class="accent">Track</span></span></div>
+        <div class="user-pill">
+            <span class="status-dot online" id="bus-dot"></span>
+            <span id="header-name">Student</span>
+            <button class="btn btn-ghost" style="padding:4px 10px;font-size:.75rem"
+                onclick="authLogout()">Logout</button>
+        </div>
+    </header>
+
+    <div class="content">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Student Card -->
+            <div class="student-card">
+                <div style="font-size:1.6rem;margin-bottom:8px">👤</div>
+                <div class="student-name" id="stu-name">Loading...</div>
+                <div class="student-roll" id="stu-roll"></div>
+            </div>
+
+            <!-- Bus Status -->
+            <div class="info-card" id="bus-info-card">
+                <h3>🚌 Bus Status</h3>
+                <div class="bus-status-header">
+                    <span class="bus-icon-big">🚌</span>
+                    <div>
+                        <div class="bus-name" id="bus-name">College Bus 1</div>
+                        <div class="route-badge">Vizag → Vizianagaram</div>
+                    </div>
+                </div>
+                <div style="margin-top:12px">
+                    <div class="detail-row">
+                        <span class="detail-label">Driver</span>
+                        <span class="detail-val" id="driver-name">—</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-val" id="bus-status-text">Checking...</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Coordinates</span>
+                        <span class="detail-val" id="bus-coords" style="font-size:.75rem">—</span>
+                    </div>
+                </div>
+                <div class="last-update" id="last-update">Last update: —</div>
+            </div>
+
+            <!-- Speed Display -->
+            <div class="info-card">
+                <h3>⚡ Live Speed</h3>
+                <div class="speed-ring">
+                    <div class="speed-num" id="speed-display">—</div>
+                    <div class="speed-unit">km/h (estimated)</div>
+                </div>
+            </div>
+
+            <!-- Distance to Bus -->
+            <div class="info-card">
+                <h3>📏 Your Distance to Bus</h3>
+                <div style="text-align:center;padding:10px 0">
+                    <div style="font-size:1.6rem;font-weight:800;color:#3b82f6" id="dist-to-bus">Locating…</div>
+                    <div style="font-size:.72rem;color:var(--muted);margin-top:4px">📍 Blue dot = You &nbsp;|&nbsp; 🚌
+                        Orange = Bus</div>
+                </div>
+            </div>
+
+            <!-- Live indicator -->
+            <div class="info-card" style="text-align:center">
+                <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px">REALTIME STREAM</div>
+                <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+                    <span class="status-dot online"></span>
+                    <span style="font-size:.85rem;font-weight:600;color:var(--success)">LIVE</span>
+                </div>
+                <div style="font-size:.72rem;color:var(--muted);margin-top:6px">Powered by Supabase Realtime</div>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div id="map"></div>
+    </div>
+
+    <div class="toast-container" id="toasts"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/student.js"></script>
+</body>
+
+</html>
